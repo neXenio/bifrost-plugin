@@ -2,6 +2,29 @@
 
 All notable changes to bifrost-plugin are documented here.
 
+## [1.1.0] — 2026-07-09
+
+### Added
+
+- **Knowledgebase auto-injection.** `hooks/refresh.cjs` now also queries the
+  KB wing (`memory_search` with `wing=luca-knowledgebase` by default,
+  configurable via `BIFROST_KB_WING` / `BIFROST_KB_QUERY`) and caches it
+  alongside memory. `session-start.cjs` gained `emitKb()`, wired next to
+  `emitSkills`/`emitMemory`, disable with `BIFROST_KB_INJECT=0`. There is no
+  separate KB MCP server — KB recall goes through luca-memory only, same as
+  memory recall. Additive, ships `defaultEnabled: false`.
+- `hooks/auto-setup.cjs` — one-command onboarding worker (loopback SSO
+  callback → `claude mcp add`), reviewed and landed.
+- `scripts/sync-plugin-cache.sh` — points the installed plugin cache at the
+  current checkout's HEAD for dev-from-checkout iteration without a
+  marketplace reinstall; `session-start.cjs` self-heals this automatically
+  for git checkouts (`BIFROST_DEV_SYNC=0` to disable).
+- `scripts/settings-lint.sh` + `docs/settings-policy.md` — scope-drift guard:
+  fails if a real virtual key is committed to the repo, or this checkout's
+  local path leaks into `~/.claude/mcp.json` / `~/.claude/settings.json`.
+- `hooks/HOOK-VERIFICATION.md` — documents wired hook events and conventions
+  ($CLAUDE_PLUGIN_ROOT, explicit per-hook timeouts, silent-fail contract).
+
 ## [1.0.1] — 2026-07-06
 
 ### Fixed

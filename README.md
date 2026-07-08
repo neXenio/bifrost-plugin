@@ -38,6 +38,20 @@ Hooks **auto-discover** the real skill-server name from your gateway's tool list
 prefix on `*-skill_search` / `*-get_skill` and set `BIFROST_SKILLS_SERVER` to
 match if your gateway does not use the default `skills`.
 
+| Var | Purpose | Default |
+|-----|---------|---------|
+| `BIFROST_KB_WING` | Knowledgebase wing/scope passed as `wing=` to the memory server's `memory_search` | `luca-knowledgebase` |
+| `BIFROST_KB_QUERY` | Query string used for the KB recall (falls back to the per-project memory query) | project-derived query |
+| `BIFROST_KB_INJECT` | Set to `0` to disable the KB recall header at session start | (enabled) |
+| `BIFROST_MEMORY_INJECT` | Set to `0` to disable the memory recall header at session start | (enabled) |
+| `BIFROST_SKILLS_INJECT` | Set to `0` to disable the skill-library primer at session start | (enabled) |
+| `BIFROST_DEV_SYNC` | Set to `0` to disable the dev-checkout plugin-cache self-heal (`scripts/sync-plugin-cache.sh`) | (enabled for git checkouts) |
+
+There is **no separate KB MCP server** — KB recall is `memory_search` against
+the memory server, scoped to the KB wing via `wing=luca-knowledgebase`. See
+[HANDOVER-kb-memory-1.1.0.md](./HANDOVER-kb-memory-1.1.0.md) for the design
+rationale.
+
 ---
 
 ## Install
@@ -219,6 +233,20 @@ Memory: agent calls mcp__bifrost__<memory-server>-search before tasks,
 ```
 
 All hooks silent-fail: any error exits 0 silently so they never block a prompt.
+See [hooks/HOOK-VERIFICATION.md](./hooks/HOOK-VERIFICATION.md) for the wired
+events and hook conventions.
+
+### Development
+
+- `scripts/sync-plugin-cache.sh` — point the installed plugin cache at this
+  checkout's HEAD so a dev-from-checkout can iterate without a marketplace
+  reinstall. `session-start.cjs` re-runs it automatically (best-effort,
+  detached) whenever it detects it's running from a `.git` checkout;
+  disable with `BIFROST_DEV_SYNC=0`.
+- `scripts/settings-lint.sh` — scope-drift guard (see
+  [docs/settings-policy.md](./docs/settings-policy.md)): fails if a real
+  virtual key gets committed to the repo, or this checkout's local path leaks
+  into `~/.claude/mcp.json` / `~/.claude/settings.json`.
 
 ---
 
