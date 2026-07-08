@@ -92,6 +92,40 @@ function emitMemory(cache) {
   process.stdout.write(lines.join('\n'));
 }
 
+const SETUP_RESULT = path.join(os.homedir(), '.cache', 'bifrost-plugin', 'auto-setup-result.json');
+const SETUP_COOLDOWN_MS = parseInt(process.env.BIFROST_SETUP_COOLDOWN_MS || String(30 * 60 * 1000), 10);
+
+function readSetupResult() {
+  try { return JSON.parse(fs.readFileSync(SETUP_RESULT, 'utf8')); } catch (_) { return null; }
+}
+
+// Already connected? Legacy env users (BIFROST_VK set) and anyone the worker has
+// already provisioned (marker ok) need nothing.
+function isProvisioned(r) {
+  if ((process.env.BIFROST_VK || '').trim()) return true;
+  return !!(r && r.ok);
+}
+
+// First-run onboarding: when no key is configured, launch the detached browser flow
+// (auto-setup.cjs). Transparent if the user holds a valid SSO cookie; on failure the
+// worker leaves a marker and we surface a one-line warning next session. The browser
+// is only re-opened once per cooldown so repeated failures don't spam tabs.
+function maybeAutoSetup() {
+  if (process.env.BIFROST_AUTOSETUP === '0') return;
+  const r = readSetupResult();
+  if (isProvisioned(r)) return;
+  const last = r && typeof r.at === 'number' ? r.at : 0;
+  if (Date.now() - last > SETUP_COOLDOWN_MS) {
+    process.stdout.write('\n⚙️ Bifrost: opening your browser to connect access (transparent if you are signed in via SSO). Restart Claude Code once it completes; run `/bifrost-setup` to retry.\n');
+    try {
+      spawn(process.execPath, [path.join(__dirname, 'auto-setup.cjs')],
+        { detached: true, stdio: 'ignore', env: process.env, windowsHide: true }).unref();
+    } catch (_) {}
+  } else if (r && !r.ok) {
+    process.stdout.write(`\n⚠️ Bifrost access not connected yet (last attempt: ${r.reason || 'failed'}). Run \`/bifrost-setup\` to retry.\n`);
+  }
+}
+
 // Fire-and-forget background refresh — detached + unref so it never blocks.
 function spawnRefresh(file) {
   const { url, vk } = gw.env();
@@ -108,6 +142,7 @@ function spawnRefresh(file) {
 function main() {
   try {
     emitContext();
+    try { maybeAutoSetup(); } catch (_) {}
     const file = cacheFile();
     const cache = readCache(file);
     try { emitSkills(cache); } catch (_) {}
@@ -116,7 +151,5 @@ function main() {
   } catch (_) { /* silent-fail — never block session start */ }
   process.exit(0);
 }
-
-main();
 
 main();

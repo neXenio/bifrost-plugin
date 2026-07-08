@@ -12,7 +12,6 @@
     "./skills/bifrost-debug",
     "./skills/bifrost-mcp-setup"
   ],
-  "mcpServers": "./.mcp.json",
   "commands": [
     "./commands/bifrost-setup.md",
     "./commands/bifrost-onboard.md",
