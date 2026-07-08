@@ -143,6 +143,24 @@ function maybeAutoSetup() {
   }
 }
 
+// Dev-checkout self-heal: when this hook is running out of a git checkout
+// (not a marketplace-installed cache dir), the installed plugin cache can go
+// stale — Claude Code keeps loading the last-synced snapshot instead of the
+// live checkout. If scripts/sync-plugin-cache.sh exists alongside this
+// checkout, re-run it in the background so the next session picks up live
+// edits without a manual reinstall. Best-effort, detached, silent-fail;
+// disable with BIFROST_DEV_SYNC=0.
+function maybeSelfHealDevCache() {
+  if (process.env.BIFROST_DEV_SYNC === '0') return;
+  const root = path.join(__dirname, '..');
+  if (!fs.existsSync(path.join(root, '.git'))) return; // only for dev checkouts
+  const script = path.join(root, 'scripts', 'sync-plugin-cache.sh');
+  if (!fs.existsSync(script)) return;
+  try {
+    spawn('bash', [script], { detached: true, stdio: 'ignore', env: process.env, windowsHide: true }).unref();
+  } catch (_) {}
+}
+
 // Fire-and-forget background refresh — detached + unref so it never blocks.
 function spawnRefresh(file) {
   const { url, vk } = gw.env();
@@ -166,6 +184,7 @@ function main() {
     try { emitMemory(cache); } catch (_) {}
     try { emitKb(cache); } catch (_) {}
     spawnRefresh(file);
+    try { maybeSelfHealDevCache(); } catch (_) {}
   } catch (_) { /* silent-fail — never block session start */ }
   process.exit(0);
 }
