@@ -77,13 +77,24 @@ function emitSkills(cache) {
   process.stdout.write(lines.join('\n'));
 }
 
+// Facts are either plain strings (older caches, pre-adaptive-sizing refresh.cjs)
+// or {content, similarity} objects (current refresh.cjs). Handle both so a
+// stale cache from a not-yet-refreshed install never breaks the header.
+function factText(f) {
+  if (typeof f === 'string') return f;
+  return (f && typeof f.content === 'string') ? f.content : '';
+}
+
 function emitMemory(cache) {
   if (process.env.BIFROST_MEMORY_INJECT === '0') return;
   const m = cache && cache.memory;
   const facts = m && Array.isArray(m.facts) ? m.facts : [];
   if (!facts.length) return;
   const lines = ['', '## Bifrost memory — recalled for this project', ''];
-  for (const f of facts) lines.push(`- ${f}`);
+  for (const f of facts) {
+    const t = factText(f);
+    if (t) lines.push(`- ${t}`);
+  }
   lines.push('');
   lines.push(
     '_Cached recall (refreshing in the background). Search the memory server for ' +
@@ -99,7 +110,10 @@ function emitKb(cache) {
   const facts = k && Array.isArray(k.facts) ? k.facts : [];
   if (!facts.length) return;
   const lines = ['', '## Bifrost knowledgebase — recalled for this project', ''];
-  for (const f of facts) lines.push(`- ${f}`);
+  for (const f of facts) {
+    const t = factText(f);
+    if (t) lines.push(`- ${t}`);
+  }
   lines.push('');
   lines.push(
     '_Cached recall (refreshing in the background). Search the memory server ' +

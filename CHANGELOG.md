@@ -2,6 +2,26 @@
 
 All notable changes to bifrost-plugin are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- **Adaptive memory/KB injection sizing.** `hooks/refresh.cjs` no longer
+  applies a flat fact cap and snippet length: it fetches a wider candidate
+  pool from `memory_search` (parsed as structured JSON with
+  content/similarity, not just regex-scraped text), then greedily fills a
+  character budget from the most similar results, giving higher-similarity
+  facts a larger snippet allowance. New knobs: `BIFROST_MEMORY_MAX_FACTS`,
+  `BIFROST_MEMORY_SNIPPET_LEN`, `BIFROST_INJECT_BUDGET`,
+  `BIFROST_MEMORY_MIN_SIM`. Falls back to the original flat-cap behavior
+  when the response isn't parseable structured JSON, so recall never
+  regresses on an older gateway. `session-start.cjs`'s `emitMemory`/`emitKb`
+  now handle both the new `{content, similarity}` fact shape and the old
+  plain-string shape (stale caches keep working through the upgrade).
+  `BIFROST_MEMORY_FAST=1` opts into passing `fast:true` to `memory_search`
+  (server-side fast path) once the gateway ships it; off by default since an
+  unrecognized param could reject the call on a strict schema.
+
 ## [1.1.0] — 2026-07-09
 
 ### Added
