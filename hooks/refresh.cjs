@@ -6,8 +6,12 @@
 // exits, so session start never waits on the gateway (which can be slow or down).
 //
 // Usage: node refresh.cjs <cacheFile> <memoryQuery>
-// Writes {at, skills:{server,mode,branches[]}, memory:{server,facts[]}} to the
-// cache file. Silent-fail; always exits 0.
+// Writes {at, skills:{server,mode,branches[]}, memory:{server,facts[]},
+// kb:{server,facts[]}} to the cache file. Silent-fail; always exits 0.
+//
+// KB recall reuses the same memory server/capability — there is no separate
+// kb-mcp. It is just memory_search scoped to the KB wing (wing=luca-knowledgebase
+// by default), configurable via BIFROST_KB_WING / BIFROST_KB_QUERY.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +21,7 @@ const TIMEOUT_MS = 30000;
 const MAX_FACTS = 6;
 const MAX_BRANCHES = 10;
 const SNIPPET_LEN = 180;
+const DEFAULT_KB_WING = 'luca-knowledgebase';
 
 function extractFacts(text) {
   if (!text) return [];
@@ -60,6 +65,19 @@ async function main() {
     const text = await gw.callCapability(caps.memory, 'memory_search', { query, k: MAX_FACTS }, TIMEOUT_MS);
     const facts = extractFacts(text);
     out.memory = { server: caps.memory.server, facts };
+
+    const kbWing = (process.env.BIFROST_KB_WING || DEFAULT_KB_WING).trim();
+    const kbQuery = (process.env.BIFROST_KB_QUERY || query || '').trim();
+    if (kbWing) {
+      const kbText = await gw.callCapability(
+        caps.memory,
+        'memory_search',
+        { query: kbQuery, k: MAX_FACTS, wing: kbWing },
+        TIMEOUT_MS
+      );
+      const kbFacts = extractFacts(kbText);
+      out.kb = { server: caps.memory.server, facts: kbFacts };
+    }
   }
 
   try {

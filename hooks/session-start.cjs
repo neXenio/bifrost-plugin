@@ -9,7 +9,8 @@
 //   3. Spawn a detached background worker (refresh.cjs) that talks to the gateway
 //      and refreshes the cache. It outlives this hook and never delays startup.
 //
-// Disable memory/skills headers with BIFROST_MEMORY_INJECT=0 / BIFROST_SKILLS_INJECT=0.
+// Disable memory/skills/kb headers with BIFROST_MEMORY_INJECT=0 /
+// BIFROST_SKILLS_INJECT=0 / BIFROST_KB_INJECT=0.
 
 const fs = require('fs');
 const os = require('os');
@@ -92,6 +93,22 @@ function emitMemory(cache) {
   process.stdout.write(lines.join('\n'));
 }
 
+function emitKb(cache) {
+  if (process.env.BIFROST_KB_INJECT === '0') return;
+  const k = cache && cache.kb;
+  const facts = k && Array.isArray(k.facts) ? k.facts : [];
+  if (!facts.length) return;
+  const lines = ['', '## Bifrost knowledgebase — recalled for this project', ''];
+  for (const f of facts) lines.push(`- ${f}`);
+  lines.push('');
+  lines.push(
+    '_Cached recall (refreshing in the background). Search the memory server ' +
+      '(KB wing) for specifics._'
+  );
+  lines.push('');
+  process.stdout.write(lines.join('\n'));
+}
+
 const SETUP_RESULT = path.join(os.homedir(), '.cache', 'bifrost-plugin', 'auto-setup-result.json');
 const SETUP_COOLDOWN_MS = parseInt(process.env.BIFROST_SETUP_COOLDOWN_MS || String(30 * 60 * 1000), 10);
 
@@ -147,6 +164,7 @@ function main() {
     const cache = readCache(file);
     try { emitSkills(cache); } catch (_) {}
     try { emitMemory(cache); } catch (_) {}
+    try { emitKb(cache); } catch (_) {}
     spawnRefresh(file);
   } catch (_) { /* silent-fail — never block session start */ }
   process.exit(0);
