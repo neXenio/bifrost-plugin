@@ -4,6 +4,8 @@ All notable changes to bifrost-plugin are documented here.
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-07-09
+
 ### Changed
 
 - **Adaptive memory/KB injection sizing.** `hooks/refresh.cjs` no longer
@@ -21,8 +23,6 @@ All notable changes to bifrost-plugin are documented here.
   `BIFROST_MEMORY_FAST=1` opts into passing `fast:true` to `memory_search`
   (server-side fast path) once the gateway ships it; off by default since an
   unrecognized param could reject the call on a strict schema.
-
-## [1.1.0] — 2026-07-09
 
 ### Added
 

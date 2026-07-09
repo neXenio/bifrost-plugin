@@ -150,6 +150,10 @@ function budgetFill(results) {
 // budget-filled fact list. Never throws — an unparseable/empty response just
 // yields fewer or zero facts.
 async function searchFacts(cap, query, wing) {
+  // `k` and `detail` ('l0'/'l1'/'full') are confirmed-supported memory_search
+  // params on the luca-memory server (server.py:644) — safe to send
+  // unconditionally. `fast` is not yet shipped server-side, so it stays
+  // env-gated behind USE_FAST below.
   const args = { query, k: FETCH_K, detail: 'l1' };
   if (wing) args.wing = wing;
   if (USE_FAST) args.fast = true;
