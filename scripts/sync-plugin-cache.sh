@@ -11,7 +11,7 @@
 # the stale marketplace-installed copy.
 #
 # Safe to re-run. Never touches anything outside the bifrost-plugin entries.
-# Ref: adapted from tardis/scripts/sync-plugin-cache.sh (git-sha based); this
+# Ref: adapted from an internal reference implementation (git-sha based); this
 # plugin's cache dirs are keyed by semver, not commit sha, so we key on the
 # version field in .claude-plugin/plugin.json instead.
 

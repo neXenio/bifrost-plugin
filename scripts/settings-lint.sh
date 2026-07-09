@@ -3,8 +3,8 @@
 # Policy: docs/settings-policy.md
 # Exit codes: 0 = clean, 1 = violations found, 2 = invalid input.
 #
-# Adapted from tardis/scripts/settings-lint.sh (Business vs Privat guard) for
-# bifrost-plugin's two real leak surfaces:
+# Adapted from an internal reference implementation (multi-scope MCP config
+# drift guard) for bifrost-plugin's two real leak surfaces:
 #   REPO scope  — this git-tracked checkout must never contain a literal
 #                 virtual key (vk_.../sk-bf-...) or a hardcoded gateway URL in
 #                 .mcp.json (must stay the ${BIFROST_URL}/${BIFROST_VK} template).
@@ -12,7 +12,7 @@
 #                 must never hardcode this checkout's local filesystem path
 #                 (that's a dev-machine leak into config meant to be portable).
 #
-# KNOWN BUG FIXED ON PORT: the tardis original incremented a hit counter
+# KNOWN BUG FIXED ON PORT: the reference implementation incremented a hit counter
 # inside `printf ... | while read; do count=$((count+1)); done`. Because the
 # left side of a pipe runs the `while` in a subshell, every increment was
 # lost once the subshell exited — violations were silently undercounted

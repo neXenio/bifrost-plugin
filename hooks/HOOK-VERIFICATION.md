@@ -1,9 +1,8 @@
 # Hook verification
 
 Hooks shipped by this plugin, the events they fire on, and the conventions
-every hook in `hooks/hooks.json` must follow. Ported from
-`tardis/hooks/HOOK-VERIFICATION.md` conventions (commit `0d57ff5`), scoped to
-what this plugin actually ships.
+every hook in `hooks/hooks.json` must follow. Ported from an internal
+reference hook-conventions doc, scoped to what this plugin actually ships.
 
 ## Events wired (`hooks/hooks.json`)
 

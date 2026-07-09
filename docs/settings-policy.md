@@ -4,8 +4,8 @@ Negative-list policy enforced by `scripts/settings-lint.sh`. Regex patterns
 (POSIX ERE) checked against two scopes so the plugin never leaks the wrong
 thing into the wrong Claude Code settings scope.
 
-Adapted from `tardis/scripts/settings-lint.sh` (Business vs Privat MCP-scope
-drift guard); this plugin only has one real scope-drift risk, so the policy
+Adapted from an internal reference implementation of a multi-scope MCP config
+drift guard; this plugin only has one real scope-drift risk, so the policy
 below is narrower and specific to bifrost-plugin.
 
 ## Scope: REPO

@@ -40,12 +40,14 @@ match if your gateway does not use the default `skills`.
 
 | Var | Purpose | Default |
 |-----|---------|---------|
-| `BIFROST_KB_WING` | Knowledgebase wing/scope passed as `wing=` to the memory server's `memory_search` | `luca-knowledgebase` |
+| `BIFROST_KB_WING` | Knowledgebase wing/scope passed as `wing=` to the memory server's `memory_search` | (unset — KB recall skipped) |
 | `BIFROST_KB_QUERY` | Query string used for the KB recall (falls back to the per-project memory query) | project-derived query |
 | `BIFROST_KB_INJECT` | Set to `0` to disable the KB recall header at session start | (enabled) |
 | `BIFROST_MEMORY_INJECT` | Set to `0` to disable the memory recall header at session start | (enabled) |
 | `BIFROST_SKILLS_INJECT` | Set to `0` to disable the skill-library primer at session start | (enabled) |
 | `BIFROST_DEV_SYNC` | Set to `0` to disable the dev-checkout plugin-cache self-heal (`scripts/sync-plugin-cache.sh`) | (enabled for git checkouts) |
+| `BIFROST_KEYAPP_URL` | SSO keyapp URL for one-command auto-onboarding (`hooks/auto-setup.cjs`) | (unset — auto-onboarding skipped) |
+| `BIFROST_AUTOSETUP` | Set to `0` to disable the one-command auto-onboarding flow | (enabled when `BIFROST_KEYAPP_URL` is set) |
 
 Injected memory/KB sizing is adaptive, not a flat fact count — `hooks/refresh.cjs`
 fetches a wider candidate pool from `memory_search`, then keeps the most similar
@@ -64,9 +66,9 @@ budget-filled; if not (or the response isn't parseable JSON), it falls back to
 the original flat-cap behavior so recall never breaks on an older gateway.
 
 There is **no separate KB MCP server** — KB recall is `memory_search` against
-the memory server, scoped to the KB wing via `wing=luca-knowledgebase`. See
-[HANDOVER-kb-memory-1.1.0.md](./HANDOVER-kb-memory-1.1.0.md) for the design
-rationale.
+the memory server, scoped to the KB wing via `wing=<BIFROST_KB_WING>`. No wing
+name is assumed by default, so KB recall stays off until you set
+`BIFROST_KB_WING` to match your gateway's knowledgebase scope.
 
 ---
 

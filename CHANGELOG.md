@@ -27,14 +27,17 @@ All notable changes to bifrost-plugin are documented here.
 ### Added
 
 - **Knowledgebase auto-injection.** `hooks/refresh.cjs` now also queries the
-  KB wing (`memory_search` with `wing=luca-knowledgebase` by default,
-  configurable via `BIFROST_KB_WING` / `BIFROST_KB_QUERY`) and caches it
-  alongside memory. `session-start.cjs` gained `emitKb()`, wired next to
-  `emitSkills`/`emitMemory`, disable with `BIFROST_KB_INJECT=0`. There is no
-  separate KB MCP server — KB recall goes through luca-memory only, same as
-  memory recall. Additive, ships `defaultEnabled: false`.
+  KB wing (`memory_search` with `wing=<BIFROST_KB_WING>`, no default — KB
+  recall is skipped entirely unless `BIFROST_KB_WING` is set, plus
+  `BIFROST_KB_QUERY`) and caches it alongside memory. `session-start.cjs`
+  gained `emitKb()`, wired next to `emitSkills`/`emitMemory`, disable with
+  `BIFROST_KB_INJECT=0`. There is no separate KB MCP server — KB recall goes
+  through the same memory server as memory recall, just scoped to a
+  different wing. Additive, ships `defaultEnabled: false`.
 - `hooks/auto-setup.cjs` — one-command onboarding worker (loopback SSO
-  callback → `claude mcp add`), reviewed and landed.
+  callback → `claude mcp add`), reviewed and landed. No default keyapp/gateway
+  URL is assumed — it's a no-op unless the gateway operator sets
+  `BIFROST_KEYAPP_URL` (and `BIFROST_URL`) for their own deployment.
 - `scripts/sync-plugin-cache.sh` — points the installed plugin cache at the
   current checkout's HEAD for dev-from-checkout iteration without a
   marketplace reinstall; `session-start.cjs` self-heals this automatically

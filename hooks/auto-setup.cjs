@@ -12,6 +12,11 @@
 //
 // Guardrails: listener is loopback-only + nonce-gated + single-use + times out (90s),
 // so nothing else on the machine can drive it or exfiltrate the key.
+//
+// No default keyapp/gateway URL is assumed — this worker is a no-op unless the
+// gateway operator has explicitly configured BIFROST_KEYAPP_URL (the SSO
+// callback page for THIS deployment) and BIFROST_URL. Without them there is no
+// generic keyapp to open, so we skip silently rather than guessing an endpoint.
 
 const http = require('http');
 const fs = require('fs');
@@ -20,8 +25,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
-const KEYAPP_BASE = (process.env.BIFROST_KEYAPP_URL || 'https://bifrostphil108.share.zrok.io').replace(/\/+$/, '');
-const MCP_ENDPOINT = (process.env.BIFROST_URL || 'https://bifrostadmin108.share.zrok.io/mcp').trim();
+const KEYAPP_BASE = (process.env.BIFROST_KEYAPP_URL || '').replace(/\/+$/, '');
+const MCP_ENDPOINT = (process.env.BIFROST_URL || '').trim();
 const TIMEOUT_MS = parseInt(process.env.BIFROST_SETUP_TIMEOUT_MS || '90000', 10);
 
 const STATE_DIR = path.join(os.homedir(), '.cache', 'bifrost-plugin');
@@ -58,6 +63,11 @@ function persistKey(vk) {
 }
 
 function main() {
+  if (!KEYAPP_BASE || !MCP_ENDPOINT) {
+    writeResult({ ok: false, reason: 'not-configured' });
+    return process.exit(0);
+  }
+
   const nonce = crypto.randomBytes(16).toString('hex');
   let done = false;
 

@@ -141,8 +141,13 @@ function isProvisioned(r) {
 // (auto-setup.cjs). Transparent if the user holds a valid SSO cookie; on failure the
 // worker leaves a marker and we surface a one-line warning next session. The browser
 // is only re-opened once per cooldown so repeated failures don't spam tabs.
+//
+// This whole flow is opt-in per deployment: without BIFROST_KEYAPP_URL configured
+// there is no generic keyapp to open, so we stay silent rather than nagging users
+// on gateways that don't offer this onboarding path.
 function maybeAutoSetup() {
   if (process.env.BIFROST_AUTOSETUP === '0') return;
+  if (!(process.env.BIFROST_KEYAPP_URL || '').trim()) return;
   const r = readSetupResult();
   if (isProvisioned(r)) return;
   const last = r && typeof r.at === 'number' ? r.at : 0;

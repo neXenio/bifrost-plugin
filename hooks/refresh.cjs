@@ -11,8 +11,9 @@
 // the cache file. Silent-fail; always exits 0.
 //
 // KB recall reuses the same memory server/capability — there is no separate
-// kb-mcp. It is just memory_search scoped to the KB wing (wing=luca-knowledgebase
-// by default), configurable via BIFROST_KB_WING / BIFROST_KB_QUERY.
+// kb-mcp. It is just memory_search scoped to the KB wing (wing=<BIFROST_KB_WING>).
+// No default wing name is assumed: KB recall is skipped entirely unless
+// BIFROST_KB_WING is set, configurable via BIFROST_KB_WING / BIFROST_KB_QUERY.
 //
 // Sizing is adaptive (env-configurable, all optional):
 //   BIFROST_MEMORY_MAX_FACTS  — cap on injected facts (default 6)
@@ -33,7 +34,6 @@ const path = require('path');
 const gw = require('./lib/gateway.cjs');
 
 const TIMEOUT_MS = 45000; // bumped for k=12 fetches; detached worker, latency is free
-const DEFAULT_KB_WING = 'luca-knowledgebase';
 const DEFAULT_MAX_FACTS = 6;
 const DEFAULT_SNIPPET_LEN = 180;
 const DEFAULT_BUDGET_CHARS = 2000; // ~500 tokens @ ~4 chars/token
@@ -150,10 +150,10 @@ function budgetFill(results) {
 // budget-filled fact list. Never throws — an unparseable/empty response just
 // yields fewer or zero facts.
 async function searchFacts(cap, query, wing) {
-  // `k` and `detail` ('l0'/'l1'/'full') are confirmed-supported memory_search
-  // params on the luca-memory server (server.py:644) — safe to send
-  // unconditionally. `fast` is not yet shipped server-side, so it stays
-  // env-gated behind USE_FAST below.
+  // `k` and `detail` ('l0'/'l1'/'full') are widely-supported memory_search
+  // params across gateway memory servers — safe to send unconditionally.
+  // `fast` is not universally shipped server-side yet, so it stays env-gated
+  // behind USE_FAST below.
   const args = { query, k: FETCH_K, detail: 'l1' };
   if (wing) args.wing = wing;
   if (USE_FAST) args.fast = true;
@@ -190,7 +190,9 @@ async function main() {
   if (caps.memory) {
     out.memory = { server: caps.memory.server, facts: await searchFacts(caps.memory, query, null) };
 
-    const kbWing = (process.env.BIFROST_KB_WING || DEFAULT_KB_WING).trim();
+    // No default wing name: KB recall is opt-in only, via an explicit
+    // BIFROST_KB_WING configured for this gateway's KB scope.
+    const kbWing = (process.env.BIFROST_KB_WING || '').trim();
     const kbQuery = (process.env.BIFROST_KB_QUERY || query || '').trim();
     if (kbWing) {
       out.kb = { server: caps.memory.server, facts: await searchFacts(caps.memory, kbQuery, kbWing) };
