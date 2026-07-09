@@ -9,8 +9,23 @@
 // when BIFROST_VK is unset. Silent-fail; always exits 0.
 
 const gw = require('./lib/gateway.cjs');
+const dc = require('./lib/dynamic-config.cjs');
 
-const TASK_VERB_RE = /\b(fix|test|build|create|implement|debug|deploy|migrate|review|refactor|integrate|scaffold|optimize)\b/i;
+const DEFAULT_TASK_VERB_RE = /\b(fix|test|build|create|implement|debug|deploy|migrate|review|refactor|integrate|scaffold|optimize)\b/i;
+
+// Dynamic-config bundle, read synchronously from disk (no network — see
+// hooks/lib/dynamic-config.cjs). Precedence: BIFROST_TASK_VERB_RE env var >
+// fetched bundle's taskVerbRegex > the built-in default above. An invalid
+// regex (from either source) falls back to the built-in rather than
+// throwing, since a malformed dynamic value must never break prompt submit.
+function taskVerbRe() {
+  const bundle = (dc.readActiveBundle() || {}).bundle || {};
+  const raw = dc.resolveTunable('BIFROST_TASK_VERB_RE', bundle.taskVerbRegex, null);
+  if (!raw) return DEFAULT_TASK_VERB_RE;
+  try { return new RegExp(raw, 'i'); } catch (_) { return DEFAULT_TASK_VERB_RE; }
+}
+
+const TASK_VERB_RE = taskVerbRe();
 
 function readStdin() {
   return new Promise((resolve) => {

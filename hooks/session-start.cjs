@@ -17,8 +17,26 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const gw = require('./lib/gateway.cjs');
+const dc = require('./lib/dynamic-config.cjs');
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+// Dynamic-config bundle, read synchronously from disk (no network — see
+// hooks/lib/dynamic-config.cjs). null when disabled (BIFROST_DYNAMIC_CONFIG=0),
+// not yet fetched, or corrupt; every consumer below degrades to the built-in
+// default in that case. Feature flags resolve ENV VAR > fetched > built-in.
+const DYNAMIC_BUNDLE = (dc.readActiveBundle() || {}).bundle || {};
+const FLAGS = DYNAMIC_BUNDLE.featureFlags || {};
+
+function memoryInjectEnabled() {
+  return dc.resolveFlag('BIFROST_MEMORY_INJECT', FLAGS.memoryInject, true);
+}
+function skillsInjectEnabled() {
+  return dc.resolveFlag('BIFROST_SKILLS_INJECT', FLAGS.skillsInject, true);
+}
+function kbInjectEnabled() {
+  return dc.resolveFlag('BIFROST_KB_INJECT', FLAGS.kbInject, true);
+}
 
 function emitContext() {
   try {
@@ -51,7 +69,7 @@ function readCache(file) {
 }
 
 function emitSkills(cache) {
-  if (process.env.BIFROST_SKILLS_INJECT === '0') return;
+  if (!skillsInjectEnabled()) return;
   const s = cache && cache.skills;
   if (!s || !s.server) return;
   const call = s.mode === 'flat'
@@ -86,7 +104,7 @@ function factText(f) {
 }
 
 function emitMemory(cache) {
-  if (process.env.BIFROST_MEMORY_INJECT === '0') return;
+  if (!memoryInjectEnabled()) return;
   const m = cache && cache.memory;
   const facts = m && Array.isArray(m.facts) ? m.facts : [];
   if (!facts.length) return;
@@ -105,7 +123,7 @@ function emitMemory(cache) {
 }
 
 function emitKb(cache) {
-  if (process.env.BIFROST_KB_INJECT === '0') return;
+  if (!kbInjectEnabled()) return;
   const k = cache && cache.kb;
   const facts = k && Array.isArray(k.facts) ? k.facts : [];
   if (!facts.length) return;

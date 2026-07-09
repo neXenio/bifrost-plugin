@@ -28,10 +28,19 @@
 // We query with a wider k than we intend to keep, then greedily fill the
 // budget from the highest-similarity results first, giving higher-scored
 // facts a larger snippet allowance instead of a flat per-fact truncation.
+//
+// This worker also refreshes the dynamic plugin-config bundle (see
+// docs/DYNAMIC-HOOKS-DESIGN.md, hooks/lib/dynamic-config.cjs): a signed,
+// sha256-pinned, data-only JSON tunables document fetched from the gateway.
+// Every numeric knob above reads its *default* from that bundle before
+// falling back to the built-in constant — env var still wins over both, so
+// a local override is never silently clobbered by a fleet-wide config push.
+// Disable entirely with BIFROST_DYNAMIC_CONFIG=0.
 
 const fs = require('fs');
 const path = require('path');
 const gw = require('./lib/gateway.cjs');
+const dc = require('./lib/dynamic-config.cjs');
 
 const TIMEOUT_MS = 45000; // bumped for k=12 fetches; detached worker, latency is free
 const DEFAULT_MAX_FACTS = 6;
@@ -41,21 +50,40 @@ const DEFAULT_MIN_SIM = 0.45;
 const FETCH_K = 12; // fetch wider than MAX_FACTS so budget-fill has a pool to pick from
 const MAX_BRANCHES = 10;
 
-function envInt(name, dflt) {
-  const v = parseInt(process.env[name], 10);
-  return Number.isFinite(v) && v > 0 ? v : dflt;
+function toInt(v) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-function envFloat(name, dflt) {
-  const v = parseFloat(process.env[name]);
-  return Number.isFinite(v) ? v : dflt;
+function toFloat(v) {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : undefined;
 }
 
-const MAX_FACTS = envInt('BIFROST_MEMORY_MAX_FACTS', DEFAULT_MAX_FACTS);
-const SNIPPET_LEN = envInt('BIFROST_MEMORY_SNIPPET_LEN', DEFAULT_SNIPPET_LEN);
-const BUDGET_CHARS = envInt('BIFROST_INJECT_BUDGET', DEFAULT_BUDGET_CHARS);
-const MIN_SIM = envFloat('BIFROST_MEMORY_MIN_SIM', DEFAULT_MIN_SIM);
-const USE_FAST = process.env.BIFROST_MEMORY_FAST === '1';
+// Tunables, resolved ENV VAR > fetched dynamic-config bundle > built-in
+// default. Populated by loadTunables(), called from main() after the
+// best-effort config refresh so a bundle fetched *this run* still applies
+// to *this run*'s memory/KB fetch.
+let MAX_FACTS = DEFAULT_MAX_FACTS;
+let SNIPPET_LEN = DEFAULT_SNIPPET_LEN;
+let BUDGET_CHARS = DEFAULT_BUDGET_CHARS;
+let MIN_SIM = DEFAULT_MIN_SIM;
+let USE_FAST = false;
+let KB_WING = '';
+let KB_QUERY_OVERRIDE = '';
+
+function loadTunables(defaultQuery) {
+  const active = dc.readActiveBundle();
+  const bundle = (active && active.bundle) || {};
+  const mem = bundle.memory || {};
+  MAX_FACTS = dc.resolveTunable('BIFROST_MEMORY_MAX_FACTS', mem.maxFacts, DEFAULT_MAX_FACTS, toInt);
+  SNIPPET_LEN = dc.resolveTunable('BIFROST_MEMORY_SNIPPET_LEN', mem.snippetLen, DEFAULT_SNIPPET_LEN, toInt);
+  BUDGET_CHARS = dc.resolveTunable('BIFROST_INJECT_BUDGET', mem.injectBudget, DEFAULT_BUDGET_CHARS, toInt);
+  MIN_SIM = dc.resolveTunable('BIFROST_MEMORY_MIN_SIM', mem.minSim, DEFAULT_MIN_SIM, toFloat);
+  USE_FAST = dc.resolveFlag('BIFROST_MEMORY_FAST', mem.fast, false);
+  KB_WING = dc.resolveTunable('BIFROST_KB_WING', bundle.kbWing, '');
+  KB_QUERY_OVERRIDE = dc.resolveTunable('BIFROST_KB_QUERY', bundle.kbQuery, defaultQuery || '');
+}
 
 function clean(s) {
   return String(s).replace(/\s+/g, ' ').trim();
@@ -171,6 +199,13 @@ async function main() {
   const { url, vk } = gw.env();
   if (!url || !vk) return;
 
+  // Best-effort dynamic-config refresh, same detached worker as the
+  // memory/skills refresh below — never blocks, never throws past here.
+  if (dc.isDynamicConfigEnabled()) {
+    try { await dc.fetchAndRefreshConfig(TIMEOUT_MS); } catch (_) {}
+  }
+  loadTunables(query);
+
   const caps = await gw.getCapabilities(TIMEOUT_MS);
   if (!caps) return;
 
@@ -191,9 +226,10 @@ async function main() {
     out.memory = { server: caps.memory.server, facts: await searchFacts(caps.memory, query, null) };
 
     // No default wing name: KB recall is opt-in only, via an explicit
-    // BIFROST_KB_WING configured for this gateway's KB scope.
-    const kbWing = (process.env.BIFROST_KB_WING || '').trim();
-    const kbQuery = (process.env.BIFROST_KB_QUERY || query || '').trim();
+    // BIFROST_KB_WING (env, or the dynamic-config bundle's kbWing — see
+    // loadTunables() above) for this gateway's KB scope.
+    const kbWing = (KB_WING || '').trim();
+    const kbQuery = (KB_QUERY_OVERRIDE || query || '').trim();
     if (kbWing) {
       out.kb = { server: caps.memory.server, facts: await searchFacts(caps.memory, kbQuery, kbWing) };
     }
@@ -209,4 +245,4 @@ if (require.main === module) {
   main().then(() => process.exit(0)).catch(() => process.exit(0));
 }
 
-module.exports = { parseStructured, extractFactsLegacy, budgetFill, truncate };
+module.exports = { parseStructured, extractFactsLegacy, budgetFill, truncate, loadTunables };
