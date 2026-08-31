@@ -222,26 +222,6 @@ client ID field.
 For manual MCP wiring: `/bifrost-mcp-setup`.
 For fresh onboarding: `/bifrost-onboard`.
 
-## Memory check-ins are not appearing
-
-The `Stop` hook asks about memory candidates from the third turn of a session, then
-every eight. It stays silent when:
-
-- the session is shorter than three turns (deliberate — one-shot questions are not
-  interrupted);
-- no gateway credential resolves (same check as everything else here — see step 1);
-- no memory server was discovered, so `~/.cache/bifrost-plugin/discovery.json` has a
-  null `memory` field;
-- its marker file says this session was already asked recently. Markers live in
-  `~/.cache/bifrost-plugin/reflect/` and are pruned after two days.
-
-It is registered `async`, so its text arrives on the **next** turn, not the one that
-triggered it. A check-in fired by the final turn of a session is never delivered.
-
-Findings land in `.bifrost/candidates.md` in the project root, git-ignored. Review
-them with `/bifrost-candidates`. If that file is missing, nothing has been recorded
-in this project yet — that is not a fault.
-
 ## `mcp__bifrost__*` tools missing, but `claude mcp list` says connected
 
 Almost always a **server-name collision**, not a gateway fault. Both install methods
@@ -284,9 +264,9 @@ ls -la ~/.claude/plugins/cache/<marketplace>/bifrost-plugin/
 
 A symlink among those version directories is the tell — it points at a working tree,
 and that tree is what loads. Confirm by feature rather than by version string: if
-`hooks/hooks.json` at the recorded `installPath` has no `Stop` or `PostToolUse` entry
-but sessions do get memory check-ins and `~/.cache/bifrost-plugin/usage.json` is being
-written, the recorded path is not the code in play.
+`hooks/hooks.json` at the recorded `installPath` has no `PostToolUse` entry but
+`~/.cache/bifrost-plugin/usage.json` is being written, the recorded path is not the
+code in play.
 
 This matters for a bug report: a plugin developer dogfooding through a directory-source
 marketplace is testing uncommitted code while every diagnostic reports a released

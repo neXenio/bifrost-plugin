@@ -67,15 +67,10 @@ test('.mcp.json keeps the exact bifrost server shape (name, transport, userConfi
   });
 });
 
-// Stop was added deliberately to close the write half of the memory loop: everything
-// else in this plugin reads from the shared corpus and nothing ever put anything back.
-// It is additive — the two original events keep their existing contract — but Stop is
-// the one event that can hang a session (exit code 2 blocks the turn from ending), so
-// the properties that make it safe are pinned here rather than left to review.
-test('hooks.json registers the five events this plugin uses', () => {
+test('hooks.json registers the four events this plugin uses', () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks', 'hooks.json'), 'utf8'));
   assert.deepStrictEqual(Object.keys(cfg.hooks).sort(), [
-    'PostToolUse', 'PostToolUseFailure', 'SessionStart', 'Stop', 'UserPromptSubmit',
+    'PostToolUse', 'PostToolUseFailure', 'SessionStart', 'UserPromptSubmit',
   ]);
 });
 
@@ -90,14 +85,6 @@ test('the usage counter is scoped to gateway tools only, and never blocks one', 
     assert.match(group.matcher, /plugin_bifrost-plugin_bifrost/, `${evt} must cover the marketplace spelling`);
     assert.strictEqual(group.hooks[0].async, true, `${evt} must not sit in the tool path`);
   }
-});
-
-test('the Stop handler is async so it can never delay or block a turn', () => {
-  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'hooks', 'hooks.json'), 'utf8'));
-  const handlers = cfg.hooks.Stop.flatMap((g) => g.hooks);
-  assert.strictEqual(handlers.length, 1);
-  assert.strictEqual(handlers[0].async, true,
-    'a synchronous Stop handler would sit between the user and the end of every turn');
 });
 
 test('the original two events keep their existing handlers', () => {

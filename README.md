@@ -31,7 +31,6 @@ silently and always exit 0, so a broken gateway can never block a session.
 |-------|--------|--------------|
 | `SessionStart` | `session-start.cjs` | Emits the gateway primer, skill library, MCP tool roster and recalled memory, all from a local cache (no blocking network). Spawns the detached refresh worker afterwards. |
 | `UserPromptSubmit` | `prompt-submit.cjs` | On a prompt containing a task verb, adds one line pointing at the skill library. Full form once per session, then tapered. |
-| `Stop` (async) | `session-reflect.cjs` | Every few turns, asks whether anything was learned worth appending to the project's `.bifrost/candidates.md`. Never writes memory itself. |
 | `PostToolUse` / `PostToolUseFailure` (async) | `usage.cjs` | Counts, per session, which capability classes were used and whether calls succeeded. Counts only — never queries, arguments or results, and nothing leaves the machine. `SessionStart` reads it back to decide how hard to push. |
 
 Cached context is emitted for up to 14 days and labelled with its age once past 24

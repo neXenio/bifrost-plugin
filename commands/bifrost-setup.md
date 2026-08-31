@@ -38,7 +38,7 @@ on, so no separate registration step is needed. Change any value later with
 
 `BIFROST_URL` and `BIFROST_VK`, if both set in your shell, override the
 plugin's configured gateway URL and virtual key for the hook layer only
-(`session-start.cjs`, `prompt-submit.cjs`, `session-reflect.cjs`,
+(`session-start.cjs`, `prompt-submit.cjs`,
 `usage.cjs`). Use this to point hooks at a different gateway than the one
 configured in the plugin, or when running the CLI without a plugin install at
 all. The MCP connection itself always uses the plugin's config when the

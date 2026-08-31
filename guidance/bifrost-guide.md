@@ -88,13 +88,12 @@ fallback: Desktop local proxy.
 
 ## Hooks
 
-The plugin registers five hooks across five Claude Code events:
+The plugin registers four hooks across four Claude Code events:
 
 | Event | Hook file | What it does |
 |-------|-----------|--------------|
 | `SessionStart` | `session-start.cjs` | Injects `guidance/bifrost-context.md` (~400 tokens) as session context |
 | `UserPromptSubmit` | `prompt-submit.cjs` | Skill-discovery hint for task-verb prompts (suppressed when no gateway credential resolves) |
-| `Stop` | `session-reflect.cjs` (async) | Asks about memory candidates from the third turn of a session, then every eight |
 | `PostToolUse` | `usage.cjs` (async) | Records which capability classes were used, for successful bifrost tool calls |
 | `PostToolUseFailure` | `usage.cjs` (async) | Same usage recording, for failed bifrost tool calls |
 

@@ -21,11 +21,6 @@
 // never launches other programs, opens browsers, or touches Claude Code
 // configuration — onboarding is exclusively the explicit /bifrost-setup command.
 //
-// One deliberate exception exists elsewhere: session-reflect.cjs creates
-// <project>/.bifrost/ for the candidate spool. That is in-workspace on purpose —
-// writing outside it raises a permission prompt on default settings — and the
-// directory is created self-ignoring so nothing reaches a commit.
-//
 // Disable memory/skills/kb headers with BIFROST_MEMORY_INJECT=0 /
 // BIFROST_SKILLS_INJECT=0 / BIFROST_KB_INJECT=0 — unless an administrator has locked
 // the corresponding field in the signed config, in which case the server value wins.
